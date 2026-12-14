@@ -1,8 +1,4 @@
 # Flughafenplakette
 
-Digitales Bestellformular für die Flughafenplakette der Taxi-Auto-Zentrale Stuttgart eG.
-
-- Eine einzige Datei: `index.html` (läuft ohne Installation im Browser, Tablet oder Laptop)
-- Fahrzeugliste (Excel/CSV) wird im Programm über „Fahrzeugliste laden“ geladen und bleibt nur auf dem Gerät gespeichert. In diesem Repository liegen bewusst keine Fahrzeug- oder Personendaten.
-- Unterschrift, Foto der Plakette, PDF, E-Mail mit CC an verwaltung@taxi-auto-zentrale.de
-- Jahr, Entgelt und Zahlungsfrist direkt im Formular änderbar
+Digitales Bestellformular der Taxi-Auto-Zentrale Stuttgart eG (Web-App, installierbar).
+Die Fahrzeugliste ist verschlüsselt (AES-256) und wird erst nach Eingabe des Passworts auf dem jeweiligen Gerät entsperrt. Das Passwort steht nirgends in diesen Dateien.
