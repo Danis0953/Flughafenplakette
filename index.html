@@ -181,7 +181,7 @@ video{width:100%;max-height:65vh;background:#000;display:block}
   <div class="frow"><label>Entgelt (inkl. MwSt.)</label><input type="text" id="sEntgelt"></div>
   <div class="frow"><label>Zahlungsfrist</label><input type="text" id="sFrist"></div>
   <div class="frow"><label>Standard-Ort</label><input type="text" id="sOrt"></div>
-  <div class="frow"><label>CC-Adresse bei Mails</label><input type="text" id="sCc"></div>
+  <div class="frow"><label>CC bei Mails (fest)</label><input type="text" id="sCc" readonly class="auto"></div>
   <hr>
   <div class="frow"><label>Fahrzeugliste</label><span><button class="btn sm" id="sRemap">Spaltenzuordnung ändern</button> <button class="btn sm" id="sDrop">Auf Standardliste zurücksetzen</button></span></div>
 </div>
@@ -607,9 +607,10 @@ const fmtDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3800)}
 
 /* ---------- Einstellungen ---------- */
-const DEF={jahr:'2026',entgelt:'222,00',frist:'28.02.2026',cc:'verwaltung@taxi-auto-zentrale.de',ort:'Stuttgart'};
+const DEF={jahr:'2026',entgelt:'222,00',frist:'28.02.2026',cc:'taz@taxi-auto-zentrale.de',ort:'Stuttgart'};
 let CFG=Object.assign({},DEF);
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('fp_cfg')||'{}'))}catch(e){}
+CFG.cc=DEF.cc; /* CC ist fest und nicht änderbar */
 
 /* ---------- Speicher (IndexedDB) ---------- */
 const DB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{if(!window.indexedDB)return rej('no idb');const r=indexedDB.open('flughafenplakette',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('kv');d.createObjectStore('orders',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
@@ -1099,7 +1100,7 @@ const BODY=()=>{const F=S.fields;return `Guten Tag,\n\nanbei erhalten Sie Ihre B
 function actMail(){
  const miss=validate();
  if(miss.length){alert('Bitte zuerst ergänzen:\n\n• '+miss.join('\n• '));return}
- $('#mTo').value=S.fields.email||'';$('#mCc').value=CFG.cc||DEF.cc;
+ $('#mTo').value=S.fields.email||'';$('#mCc').value=DEF.cc;
  $('#mSub').value=`Bestellung Flughafenplakette ${CFG.jahr} – Taxi ${S.fields.taxinr||S.fields.kennz||''}`;
  $('#mBody').value=BODY();
  $('#mShare').style.display=(navigator.share&&navigator.canShare)?'':'none';
@@ -1155,8 +1156,8 @@ $('#hImport').onclick=()=>$('#fileBackup').click();
 $('#fileBackup').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());let n=0;for(const o of (j.orders||[])){await DB.put(o);n++}toast(n+' Bestellungen importiert');openHist()}catch(err){alert('Backup nicht lesbar')}};
 
 /* ---------- Einstellungen / Neu ---------- */
-function openSettings(){$('#sJahr').value=CFG.jahr;$('#sEntgelt').value=CFG.entgelt;$('#sFrist').value=CFG.frist;$('#sOrt').value=CFG.ort;$('#sCc').value=CFG.cc;$('#dSet').showModal()}
-$('#sOk').onclick=()=>{const oldJ=CFG.jahr;let fr=$('#sFrist').value.trim()||DEF.frist;const nj=$('#sJahr').value.trim()||DEF.jahr;if(nj!==oldJ&&fr===CFG.frist&&fr.indexOf(oldJ)>=0)fr=fr.split(oldJ).join(nj);CFG={jahr:$('#sJahr').value.trim()||DEF.jahr,entgelt:$('#sEntgelt').value.trim()||DEF.entgelt,frist:fr,ort:$('#sOrt').value.trim()||DEF.ort,cc:$('#sCc').value.trim()||DEF.cc};try{localStorage.setItem('fp_cfg',JSON.stringify(CFG))}catch(e){}$('#dSet').close();renderForm();toast('Einstellungen gespeichert')};
+function openSettings(){$('#sJahr').value=CFG.jahr;$('#sEntgelt').value=CFG.entgelt;$('#sFrist').value=CFG.frist;$('#sOrt').value=CFG.ort;$('#sCc').value=DEF.cc;$('#dSet').showModal()}
+$('#sOk').onclick=()=>{const oldJ=CFG.jahr;let fr=$('#sFrist').value.trim()||DEF.frist;const nj=$('#sJahr').value.trim()||DEF.jahr;if(nj!==oldJ&&fr===CFG.frist&&fr.indexOf(oldJ)>=0)fr=fr.split(oldJ).join(nj);CFG={jahr:$('#sJahr').value.trim()||DEF.jahr,entgelt:$('#sEntgelt').value.trim()||DEF.entgelt,frist:fr,ort:$('#sOrt').value.trim()||DEF.ort,cc:DEF.cc};try{localStorage.setItem('fp_cfg',JSON.stringify(CFG))}catch(e){}$('#dSet').close();renderForm();toast('Einstellungen gespeichert')};
 $('#sRemap').onclick=()=>{if(!LISTDATA){alert('Es ist keine Fahrzeugliste geladen.');return}$('#dSet').close();openMapping({file:LISTDATA.file,sheets:{[LISTDATA.sheet]:[LISTDATA.hdrRow||[]].concat(LISTDATA.rows)},sheet:LISTDATA.sheet,hr:0,map:Object.assign({},LISTDATA.map)})};
 $('#sDrop').onclick=async()=>{if(!confirm('Eigene Fahrzeugliste verwerfen und Standardliste verwenden?'))return;await DB.del('list');const r=useList(null);$('#dSet').close();if(r==='locked')openUnlock();else toast('Standardliste wieder aktiv')};
 function newForm(){if(!confirm('Neues Formular beginnen? Nicht gespeicherte Eingaben gehen verloren.'))return;S=newState();lastLookup='';DB.set('draft',JSON.parse(JSON.stringify(S)));renderForm();window.scrollTo(0,0)}
